@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
-
+//d
 android {
     namespace = "com.example.httplab9"
     compileSdk = 35
