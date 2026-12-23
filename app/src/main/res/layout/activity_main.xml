@@ -11,9 +11,18 @@
         android:padding="16dp">
 
         <EditText
+            android:id="@+id/etPostId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="ID поста в URL (например, 1)"
+            android:inputType="number"
+            android:text="1" />
+
+        <EditText
             android:id="@+id/etUserId"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:hint="userId (например, 1)"
             android:inputType="number"
             android:text="1" />

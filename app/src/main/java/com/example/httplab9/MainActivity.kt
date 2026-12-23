@@ -28,13 +28,14 @@ class MainActivity : AppCompatActivity() {
 
     private val gson = Gson()
 
-    // Адрес ресурса для варианта 6 — пост №1
-    private val url = "https://jsonplaceholder.typicode.com/posts/1"
+    // Базовый адрес; конкретный ID поста подставляется из поля etPostId
+    private val baseUrl = "https://jsonplaceholder.typicode.com/posts/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        val etPostId = findViewById<EditText>(R.id.etPostId)
         val etUserId = findViewById<EditText>(R.id.etUserId)
         val etTitle = findViewById<EditText>(R.id.etTitle)
         val etBody = findViewById<EditText>(R.id.etBody)
@@ -46,11 +47,21 @@ class MainActivity : AppCompatActivity() {
         val tvResult = findViewById<TextView>(R.id.tvResult)
 
         btnUpdate.setOnClickListener {
+            val postIdStr = etPostId.text.toString().trim()
             val userIdStr = etUserId.text.toString().trim()
             val title = etTitle.text.toString().trim()
             val body = etBody.text.toString().trim()
 
-            // Проверка полей ввода
+            // ---- Проверка полей ввода ----
+            if (postIdStr.isEmpty()) {
+                etPostId.error = "Введите ID поста"
+                return@setOnClickListener
+            }
+            val postId = postIdStr.toIntOrNull()
+            if (postId == null) {
+                etPostId.error = "ID поста должен быть числом"
+                return@setOnClickListener
+            }
             if (userIdStr.isEmpty()) {
                 etUserId.error = "Введите userId"
                 return@setOnClickListener
@@ -77,7 +88,7 @@ class MainActivity : AppCompatActivity() {
 
                 val start = System.currentTimeMillis()
                 try {
-                    val (code, responseBody) = putPost(userId, title, body)
+                    val (code, responseBody) = putPost(postId, userId, title, body)
                     val elapsed = System.currentTimeMillis() - start
 
                     tvStatus.text = "Код ответа: $code ${statusText(code)}"
@@ -121,29 +132,37 @@ class MainActivity : AppCompatActivity() {
         else -> ""
     }
 
-    private suspend fun putPost(userId: Int, title: String, body: String): Pair<Int, String> =
-        withContext(Dispatchers.IO) {
-            val post = Post(
-                userId = userId,
-                id = 1,
-                title = title,
-                body = body
-            )
-            val json = gson.toJson(post)
+    /**
+     * PUT-запрос на https://jsonplaceholder.typicode.com/posts/<postId>
+     * Отправляем изменённые userId, title, body.
+     */
+    private suspend fun putPost(
+        postId: Int,
+        userId: Int,
+        title: String,
+        body: String
+    ): Pair<Int, String> = withContext(Dispatchers.IO) {
+        val post = Post(
+            userId = userId,
+            id = postId,
+            title = title,
+            body = body
+        )
+        val json = gson.toJson(post)
 
-            val requestBody = json.toRequestBody("application/json; charset=utf-8".toMediaType())
+        val requestBody = json.toRequestBody("application/json; charset=utf-8".toMediaType())
 
-            val request = Request.Builder()
-                .url(url)
-                .put(requestBody)
-                .header("Accept", "application/json")
-                .build()
+        val request = Request.Builder()
+            .url(baseUrl + postId)
+            .put(requestBody)
+            .header("Accept", "application/json")
+            .build()
 
-            client.newCall(request).execute().use { response ->
-                val responseBody = response.body?.string() ?: ""
-                response.code to responseBody
-            }
+        client.newCall(request).execute().use { response ->
+            val responseBody = response.body?.string() ?: ""
+            response.code to responseBody
         }
+    }
 
     private fun prettyJson(text: String): String {
         return try {
